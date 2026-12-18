@@ -202,7 +202,7 @@ def plot_per_group_mae(
            error_kw=dict(ecolor='black', alpha=0.6, lw=FIGURE['line_width']))
     ax.axhline(float(per_group_mae.mean()), color='black', lw=FIGURE['line_width'], ls='--',
                label=f'macro mean = {per_group_mae.mean():.2f}')
-    ax.set_xlabel('Therapeutic group')
+    ax.set_xlabel('Stage-based group')
     ax.set_ylabel('Mean absolute error')
     if title:
         ax.set_title(title)
@@ -412,7 +412,7 @@ def plot_grouped_boxplots(
     :param marker_cols: Marker columns to draw, one panel each (panel title = column name).
     :param group_col: Categorical column defining the x-axis groups.
     :param order: Group labels in display order; only those present in ``df`` are drawn.
-    :param xlabel: Shared x-axis label (e.g. ``'Therapeutic group'`` or ``'Diagnosis'``).
+    :param xlabel: Shared x-axis label (e.g. ``'Stage-based group'`` or ``'Diagnosis'``).
     :param ylabel: Shared y-axis label (e.g. ``'Estimated fraction'``).
     :param annotations: Mapping ``marker_col -> {label: value string}`` for each panel's top-right text box.
     :param title: Figure suptitle; omitted when ``None``.
@@ -680,6 +680,63 @@ def plot_metric_diff_forest(
     handles = [Line2D([0], [0], marker='o', color='firebrick', ls='', ms=2.5, label='significant (Holm)'),
                Line2D([0], [0], marker='o', color='gray', ls='', ms=2.5, label='n.s.')]
     ax.legend(handles=handles, loc='upper left', fontsize=SMALL_SIZE)
+
+    if out_path is not None:
+        fig.savefig(out_path)
+    else:
+        plt.show()
+    plt.close(fig)
+
+
+def plot_metric_by_group_forest(
+    row_labels: list[str],
+    series: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]],
+    xlabel: str,
+    separate_last: bool = False,
+    ref: Optional[float] = None,
+    slot: str = 'half',
+    out_path: Optional[Path] = None,
+) -> None:
+    """Forest plot of a metric per row group (e.g. held-out hospital), one dodged point + 95% CI per series (e.g.
+    feature source).
+
+    :param row_labels: One label per row, top-to-bottom in the given order.
+    :param series: Series name -> ``(values, ci_low, ci_high)``, each aligned to ``row_labels``. NaN values are
+        skipped; a non-finite CI draws a bare point.
+    :param xlabel: X-axis label naming the metric.
+    :param separate_last: Draw a divider above the last row (e.g. to set a pooled estimate apart from the per-group
+        ones).
+    :param ref: Optional x position of a dashed reference line (e.g. chance AUROC).
+    :param slot: Panel width slot (see :func:`panel_size`); height grows with the number of rows.
+    :param out_path: If given, save there; otherwise ``plt.show()``.
+    """
+    n = len(row_labels)
+    fig, ax = plt.subplots(figsize=panel_size(slot, height_mm=18 + 6.0 * n), constrained_layout=True)
+    ypos = np.arange(n)[::-1]  # first label at the top
+    k = len(series)
+    offsets = (np.arange(k) - (k - 1) / 2) * min(0.22, 0.7 / max(k, 1))
+    colors = plt.rcParams['axes.prop_cycle'].by_key()['color']
+
+    for (name, (values, lo, hi)), off, color in zip(series.items(), offsets, colors):
+        y = ypos - off
+        for yi, v, l, h in zip(y, values, lo, hi):
+            if not np.isfinite(v):
+                continue
+            if np.isfinite(l) and np.isfinite(h):
+                ax.plot([l, h], [yi, yi], color=color, lw=1.0, zorder=1)
+        ax.plot(values, y, 'o', color=color, ms=2.5, ls='none', zorder=2, label=name)
+
+    if ref is not None:
+        ax.axvline(ref, ls='--', color='black', alpha=0.5)
+    if separate_last and n > 1:
+        ax.axhline(0.5, color='black', lw=FIGURE['line_width'])
+
+    ax.set_yticks(ypos)
+    ax.set_yticklabels(row_labels, fontsize=SMALL_SIZE)
+    ax.set_xlabel(xlabel)
+    ax.legend(loc='upper center', bbox_to_anchor=(0.5, 1.0), ncol=k, fontsize=SMALL_SIZE,
+              handletextpad=0.2, columnspacing=0.8, borderaxespad=0.0)
+    ax.set_ylim(-0.7, n + 0.4)  # headroom for the one-row legend
 
     if out_path is not None:
         fig.savefig(out_path)

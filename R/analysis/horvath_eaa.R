@@ -12,17 +12,24 @@
 #                per array version. Used in cross-validation (swapped into the validation rows). Leakage-safe per
 #                sample: each value's regression was fit on a fold that excluded that sample.
 #
+# One file per fold set: the two per-task k-fold splits, plus the task-independent leave-one-hospital-out split (`loho`,
+# every hospital incl. the test clinic), whose eaa_oof comes from a line fit without the sample's own hospital.
+#
 # Inputs : results/horvath_clock/horvath_ages_v{1,2}.csv  (skinHorvath + chronological age, per array)
-#          results/classifier/cv/cv_folds__<task>.csv     (val_fold per slideId; written by python/ml/export_folds.py)
+#          results/classifier/cv/cv_folds__<set>.csv      (val_fold per slideId; written by python/ml/export_folds.py)
 #          meta (clinic)                                  (train/test split)
-# Output : results/horvath_clock/horvath_eaa__<task>.csv   [slideId, version, eaa_base, eaa_oof], one file per task.
-#          eaa_base is task-independent (training-cohort fit); eaa_oof follows each task's fold assignment, so the
-#          classification and ordinal folds — which stratify differently — each get their own out-of-fold residuals.
-# Run order: horvath_clock.R and `python -m python.ml.export_folds --task <task>` (independent) must both have run first.
+# Output : results/horvath_clock/horvath_eaa__<set>.csv    [slideId, version, eaa_base, eaa_oof], one file per fold set.
+#          eaa_base is set-independent (training-cohort fit); eaa_oof follows each set's fold assignment, so the
+#          classification and ordinal folds — which stratify differently — and the hospital folds each get their own
+#          out-of-fold residuals.
+# Run order: horvath_clock.R and `python -m python.ml.export_folds --task <task>` / `--cv loho` (independent) must all
+#            have run first.
 
 source("lib/utils.R")
 
-TASKS <- c("classification", "ordinal")
+# Fold sets: one per task (k-fold) plus leave-one-hospital-out. Each reads cv_folds__<set>.csv and writes the
+# config key horvath_eaa_<set>.
+FOLD_SETS <- c("classification", "ordinal", "loho")
 
 meta <- get_meta()
 test_clinics <- as.character(config$test_clinic)  # scalar or list, matching python/preprocessing.py
@@ -57,10 +64,10 @@ compute_eaa <- function(ages_path, version_label, folds) {
   d
 }
 
-# One EAA file per task: eaa_base is identical across tasks, eaa_oof follows each task's own fold assignment.
-for (task in TASKS) {
-  cat("\n########## Task:", task, "##########\n")
-  folds_path <- results_dir("classifier", "cv", sprintf("cv_folds__%s.csv", task))
+# One EAA file per fold set: eaa_base is identical across sets, eaa_oof follows each set's own fold assignment.
+for (fold_set in FOLD_SETS) {
+  cat("\n########## Fold set:", fold_set, "##########\n")
+  folds_path <- results_dir("classifier", "cv", sprintf("cv_folds__%s.csv", fold_set))
   folds <- fread(folds_path)
   folds[, slideId := as.character(slideId)]
   cat("Loaded", nrow(folds), "fold assignments across", length(unique(folds$val_fold)), "folds from", folds_path, "\n")
@@ -70,7 +77,7 @@ for (task in TASKS) {
     compute_eaa(path("horvath_ages_v2"), "v2", folds)
   ))
 
-  out_path <- path(sprintf("horvath_eaa_%s", task))
+  out_path <- path(sprintf("horvath_eaa_%s", fold_set))
   dir.create(dirname(out_path), recursive = TRUE, showWarnings = FALSE)
   fwrite(eaa, out_path)
   cat("Wrote", nrow(eaa), "EAA rows to", out_path, "\n")

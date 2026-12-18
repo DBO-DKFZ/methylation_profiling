@@ -109,7 +109,7 @@ if (!file.exists(cohort_betas_path)) {
     Array               = cohort$array,
     Hospital            = cohort$hospital,
     Age                 = cohort$age,
-    `Therapeutic group` = cohort$therapeutic_group,
+    `Stage-based group` = cohort$therapeutic_group,
     Diagnosis           = cohort$diagnosis,
     row.names           = cohort$slideId,
     check.names         = FALSE
@@ -120,7 +120,7 @@ if (!file.exists(cohort_betas_path)) {
     annotation_colors = list(Array = array_palette,
                              Hospital = hospital_palette,
                              Age = colorRampPalette(c("#F0F0F0", "#252525"))(100),
-                             `Therapeutic group` = therapeutic_colors,
+                             `Stage-based group` = therapeutic_colors,
                              Diagnosis = diagnosis_palette),
     color             = colorRampPalette(c("#2166AC", "white", "#D6604D"))(100),
     show_colnames     = FALSE,

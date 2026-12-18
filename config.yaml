@@ -43,9 +43,11 @@ paths:
   # Correlation analyses (consumed cross-script -> explicit file keys)
   horvath_ages_v1: results/horvath_clock/horvath_ages_v1.csv
   horvath_ages_v2: results/horvath_clock/horvath_ages_v2.csv
-  # One EAA file per task (eaa_base shared, eaa_oof follows each task's folds); written by R/analysis/horvath_eaa.R.
+  # One EAA file per fold set (eaa_base shared, eaa_oof follows that set's folds); written by R/analysis/horvath_eaa.R.
+  # loho = leave-one-hospital-out (task-independent hospital folds).
   horvath_eaa_classification: results/horvath_clock/horvath_eaa__classification.csv
   horvath_eaa_ordinal: results/horvath_clock/horvath_eaa__ordinal.csv
+  horvath_eaa_loho: results/horvath_clock/horvath_eaa__loho.csv
   episcore_ref_broad: data/episcore_ref_broad.rds
   episcore_ref_immune: data/episcore_ref_immune.rds
   deconv_episcore: results/deconvolution/episcore.csv

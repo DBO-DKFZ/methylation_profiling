@@ -107,6 +107,11 @@ FIGURES: dict[str, list[list[str | list[str]]]] = {
         ['classifier/comparison/comparison__classification__auroc_IM.pdf',
          'classifier/comparison/comparison__classification__auroc_NIM.pdf'],
     ],
+    # Leave-one-hospital-out (ml.loho): every final pipeline refit with each hospital held out in turn — classification
+    # discrimination beside ordinal error, per held-out hospital and pooled.
+    'loho': [
+        ['classifier/loho/loho__classification__auroc.pdf', 'classifier/loho/loho__ordinal__mae_macro.pdf'],
+    ],
     # Cohort overview: the sample-level view of the 500 CpGs most associated with the diagnoses
     'cohort_overview': [
         ['cohort/tsne__classification.pdf', 'cohort/tsne__ordinal.pdf'],

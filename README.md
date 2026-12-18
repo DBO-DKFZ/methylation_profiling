@@ -73,6 +73,7 @@ python/
     complementarity.py # CpG↔markers base-learner complementarity (per-sample rescue counts)
     stats.py         # Statistical tests (paired-bootstrap AUROC/MAE, DeLong, Kruskal-Wallis, Holm correction)
     compare.py       # Pairwise model-vs-model significance testing on the test split
+    loho.py          # Leave-one-hospital-out report: per-hospital + pooled metrics of the final pipelines
 ```
 
 ---
@@ -115,7 +116,7 @@ apptainer exec --bind "$PWD:$PWD" --pwd "$PWD" apptainer/python.sif \
 ```
 
 - **Data outside the repo** needs its own bind — the IDAT mounts (`paths.idat_v1_dir` / `_v2_dir`) are absolute:
-  `--bind /mnt/data/SCPMethyl:/mnt/data/SCPMethyl`.
+  `--bind /path/to:/path/to`.
 - **GPU** (the neural reducers/models): request one from the scheduler and add `--nv`.
 - **sesame annotation data** is downloaded on first use, so populate the cache once from a machine with network
   access.
@@ -193,7 +194,8 @@ with the stack from [Installation](#installation) — `r.sif` or a local R 4.6 /
 - **`horvath_clock.R`** — epigenetic age (Horvath 2013) per array version, written to
   `paths.horvath_ages_v1/v2`. Drives the EAA marker.
 - **`horvath_eaa.R`** — leakage-safe epigenetic age acceleration (residual of `skinHorvath ~ age` fit on
-  training rows only), one file per task → `paths.horvath_eaa_classification/ordinal`.
+  training rows only), one file per fold set → `paths.horvath_eaa_classification/ordinal` (each task's k-fold split)
+  and `paths.horvath_eaa_loho` (leave-one-hospital-out, see [LOHO validation](#leave-one-hospital-out-validation)).
 - **`deconvolution.R`** — EpiSCORE cell-type fractions (broad + immune references) → 
   `paths.deconv_episcore`.
 - **`cnv_burden.R`** — sesame-based CNV burden using all non-test-clinic nevi as the reference.
@@ -201,7 +203,10 @@ with the stack from [Installation](#installation) — `r.sif` or a local R 4.6 /
 - **`cnv_burden_per_fold.R`** — same, but rebuilds the nevus reference from each training fold
   only (reads `cv_folds__classification.csv` exported by `python/ml/export_folds.py`); writes
   `cnv_burden_results_fold{k}.csv`. Prevents validation samples from peeking at their own
-  reference.
+  reference. Also runs the leave-one-hospital-out fold set (`cv_folds__loho.csv` →
+  `cnv_burden_results_loho_fold{k}.csv`, reference = the other hospitals' nevi). Positional args pick the sets
+  (`Rscript analysis/cnv_burden_per_fold.R loho`); none runs both. `set:folds` runs only those folds
+  (`loho:4,5`).
 
 ### Cohort overview — `R/analysis/`
 
@@ -304,7 +309,8 @@ Filter and reducer flags are ignored for non-CpG feature sources.
 
 - **`ml.export_folds`** — writes `cv_folds__{task}.csv` (5-fold patient-stratified `StratifiedGroupKFold`,
   one file per task) so the R fold-aware steps — per-fold CNV and out-of-fold Horvath EAA — match
-  Python's exact splits.
+  Python's exact splits. `--cv loho` writes the task-independent leave-one-hospital-out assignment
+  `cv_folds__loho.csv` (`val_fold` + held-out `hospital`) over the whole cohort.
 - **`ml.export_cpgs`** — pulls `selected_cpgs` out of the trained raw-CpG checkpoints so the R DMR/GO analyses
   can read a selection without unpickling a Python artefact. Sweeps every (task × filter × reducer × model)
   CpG checkpoint by default, one CSV per artefact named after it
@@ -313,7 +319,9 @@ Filter and reducer flags are ignored for non-CpG feature sources.
   `selected_cpgs` holds feature names, not CpGs. Which of the exports the R analyses interpret is set by
   `paths.selected_cpgs_classification` / `_ordinal`.
 - **`ml.oof`** — generates the OOF prediction file consumed by `features/stacked.py` and by
-  `ml.complementarity`.
+  `ml.complementarity`. `--cv loho` switches to leave-one-hospital-out over the whole cohort and writes
+  `oof_predictions__…__loho.csv`, consumed by `ml.loho`.
+- **`ml.loho`** — the leave-one-hospital-out report, see [below](#leave-one-hospital-out-validation).
 - **`ml.train`** — fits a single (filter, reducer, model) pipeline on the full training set
   and pickles the artefact (filter mask + fitted reducer + estimator).
 - **`ml.evaluate`** — applies a trained artefact to the external test split; task-aware
@@ -340,6 +348,36 @@ Filter and reducer flags are ignored for non-CpG feature sources.
   `python -m python.ml.compare --task classification|ordinal`.
   The tests live in **`ml.stats`** (the project's home for hypothesis tests, delegating to
   scipy/statsmodels/MLstatkit).
+
+#### Leave-one-hospital-out validation
+
+Site-level generalisation beyond the single external clinic. Each final pipeline keeps its fixed config (no
+re-selection) and is refit once per hospital on all other hospitals — the test clinic included as one of them — then
+predicts the held-out hospital. This is `run_cv` with a `LeaveOneGroupOut` split on hospital (`ml.cv._cv_splits`);
+fold `k` is the `k`-th hospital ID, identical for both tasks. The two training-set-dependent markers follow the
+hospital folds: the CNV nevus reference is rebuilt from the other hospitals' nevi (swapped in for **both** tasks, since
+the base reference contains the held-out site's own nevi), and the Horvath EAA line is fit without the held-out
+hospital. EpiSCORE fractions and skinHorvath ages are per-sample against fixed references and are reused. The CpG
+features are the joined `betas_imputed_train` + `_test` (imputation is label-free). Stacked LOHO stacks the base
+learners' LOHO predictions, mirroring the k-fold stacking design.
+
+`python -m python.ml.loho [--task classification|ordinal]` scores the LOHO prediction files per held-out hospital and
+pooled across hospitals, with patient-clustered bootstrap CIs (`ml.evaluate.bootstrap_ci_metrics`), into
+`results/classifier/loho/loho_metrics__<task>.csv`, and draws a per-hospital forest plot per headline metric to
+`plots/classifier/loho/`. The pooled row is the headline estimate; small hospitals (and, for the ordinal task,
+hospitals that lack some therapeutic groups) make the per-hospital rows descriptive.
+
+```bash
+python -m python.ml.export_folds --cv loho
+(cd R && Rscript analysis/cnv_burden_per_fold.R loho && Rscript analysis/horvath_eaa.R)
+python -m python.ml.oof --cv loho --task classification --features cpg --filter boruta --model svm
+python -m python.ml.oof --cv loho --task classification --features markers --model random_forest
+python -m python.ml.oof --cv loho --task classification --features stacked --model mlp \
+    --cpg-oof results/classifier/cv/oof_predictions__classification__cpg__boruta__none__svm__loho.csv \
+    --marker-oof results/classifier/cv/oof_predictions__classification__markers__none__none__random_forest__loho.csv
+# ordinal: cpg boruta ogboost, markers ogboost, stacked mord_ridge (same pattern)
+python -m python.ml.loho
+```
 
 ### Other Python entry points
 
@@ -397,6 +435,12 @@ Filter and reducer flags are ignored for non-CpG feature sources.
 16. R/analysis/{dmr,go_enrichment}.R        # interpretation of the two designated selections (compute)
 17. R/report/plots.R                        # (re)draw every R figure from the persisted tables
 18. python -m python.panels                 # composite the individual plots into manuscript figures
+
+LOHO (after steps 4-6; independent of 7-18):
+    python -m python.ml.export_folds --cv loho
+    R/analysis/cnv_burden_per_fold.R loho, R/analysis/horvath_eaa.R
+    python -m python.ml.oof --cv loho ...       # cpg + markers, then stacked on their __loho files (per task)
+    python -m python.ml.loho
 ```
 
 Step 16 needs step 15, which needs a raw-CpG model trained per task (step 10) — the selection lives inside
@@ -418,6 +462,8 @@ and optional — nothing downstream consumes it.
   derived from slide IDs by stripping the trailing `-1`/`-2` suffix (slides from the same
   patient never split across folds).
 - **External test set**: all samples from `config.test_clinic` — one contributing hospital held out entirely, so 
-  evaluation is site-level external validation, not a random split. Never seen by CV.
+  evaluation is site-level external validation, not a random split. Never seen by CV. The leave-one-hospital-out
+  validation is the one exception by design: it rotates every hospital, the test clinic included, into the held-out
+  role.
 - **Package manager**: `uv` (see the `python/uv.lock`); use `uv pip install …` rather than
   bare `pip`.

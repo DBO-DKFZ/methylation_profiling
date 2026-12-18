@@ -11,6 +11,7 @@ classifiers) get ``prob_<class>`` columns written alongside the ``prediction`` c
 
 Filter/reducer are applied only when the feature source is raw CpGs (``feature_source.supports_cpg_pipeline``).
 """
+import json
 import logging
 from collections.abc import Callable
 from pathlib import Path
@@ -20,9 +21,9 @@ import numpy as np
 import pandas as pd
 from imblearn.over_sampling import SMOTE
 from sklearn.base import clone
-from sklearn.model_selection import StratifiedGroupKFold
+from sklearn.model_selection import LeaveOneGroupOut, StratifiedGroupKFold
 
-from ..config import CV_DIR, RANDOM_STATE
+from ..config import CV_DIR, RANDOM_STATE, _cfg_path
 from .features.base import FeatureSource
 from .tasks import Task
 
@@ -40,6 +41,61 @@ def _derive_groups(slide_ids: pd.Index) -> pd.Series:
     :return: Series of patient IDs aligned to ``slide_ids``.
     """
     return slide_ids.to_series().str.replace(r'-[12]$', '', regex=True)
+
+
+def _hospital_groups(slide_ids: pd.Index) -> pd.Series:
+    """Map slide IDs to their anonymised contributing hospital (``hospitalN``).
+
+    Clinic names in the metadata are translated through ``paths.hospital_mapping``, the same mapping
+    :mod:`python.helper.manuscript_metadata` uses, so fold labels never carry a clinic name.
+
+    :param slide_ids: Index of slide IDs.
+    :return: Series of ``hospitalN`` labels aligned to ``slide_ids``.
+    :raises ValueError: If a slide has no metadata row or its clinic is missing from the mapping.
+    """
+    meta = pd.read_csv(_cfg_path('meta_data'), index_col='slideId')
+    meta.index = meta.index.astype(str)
+    meta = meta[~meta.index.duplicated(keep=False)]  # placeholder IDs (e.g. '/') of rows without a slide
+    mapping = json.loads(_cfg_path('hospital_mapping').read_text())
+    hospitals = meta['clinic'].map(mapping).reindex(slide_ids.astype(str))
+    hospitals.index = slide_ids
+    unmapped = hospitals.index[hospitals.isna()]
+    if len(unmapped):
+        raise ValueError(f'{len(unmapped)} slides without a hospital mapping, e.g. {list(unmapped[:5])}')
+    return hospitals
+
+
+def _cv_splits(
+    X: pd.DataFrame,
+    y: pd.Series,
+    scheme: str = 'kfold',
+    n_splits: int = 5,
+) -> list[tuple[np.ndarray, np.ndarray, str | None]]:
+    """Materialise the CV splits for ``scheme`` — the single definition shared by :func:`run_cv` and
+    :mod:`ml.export_folds`.
+
+    * ``'kfold'`` — patient-stratified ``StratifiedGroupKFold`` on ``y`` (``n_splits`` folds).
+    * ``'loho'`` — leave-one-hospital-out: one fold per contributing hospital, ordered by hospital ID, so fold ``k``
+      is the same hospital for every task. ``n_splits`` is ignored. Patients never span two hospitals (asserted), so
+      the patient grouping is preserved.
+
+    :param X: Feature matrix indexed by slide ID.
+    :param y: Target aligned to ``X``.
+    :param scheme: ``'kfold'`` or ``'loho'``.
+    :param n_splits: Number of folds for ``'kfold'``.
+    :return: List of ``(train_idx, val_idx, held_out)``; ``held_out`` is the held-out hospital for ``'loho'`` and
+        ``None`` for ``'kfold'``.
+    """
+    patients = _derive_groups(X.index)
+    if scheme == 'kfold':
+        cv = StratifiedGroupKFold(n_splits=n_splits, shuffle=True, random_state=RANDOM_STATE)
+        return [(tr, va, None) for tr, va in cv.split(X, y, patients)]
+    if scheme == 'loho':
+        hospitals = _hospital_groups(X.index)
+        spanning = hospitals.groupby(patients.to_numpy()).nunique()
+        assert (spanning == 1).all(), f'patients spanning several hospitals: {list(spanning.index[spanning > 1])}'
+        return [(tr, va, hospitals.iloc[va[0]]) for tr, va in LeaveOneGroupOut().split(X, y, hospitals)]
+    raise ValueError(f'Unknown CV scheme: {scheme!r}')
 
 
 def _supervised_filter_kwargs(filter_name: str, task: Task) -> dict:
@@ -136,8 +192,9 @@ def run_cv(
     collect_oof: bool = False,
     skip_combos: set[tuple[str, str, str]] | None = None,
     checkpoint_path: Path | None = None,
+    cv_scheme: str = 'kfold',
 ) -> pd.DataFrame | tuple[pd.DataFrame, dict]:
-    """Run patient-stratified k-fold CV for the given task and feature source.
+    """Run patient-stratified k-fold (or leave-one-hospital-out) CV for the given task and feature source.
 
     For raw-CpG feature sources, the CpG filter is applied once per fold (on training data only) and shared across
     reducers/models. For low-dim feature sources (markers/stacked) the filter/reducer steps are skipped: those
@@ -150,7 +207,7 @@ def run_cv(
     :param X: Feature matrix (rows = slides, index = slide IDs).
     :param y: Target series, aligned with ``X``.
     :param models: ``{name: sklearn estimator}`` — cloned per fold.
-    :param n_splits: Number of CV folds.
+    :param n_splits: Number of CV folds (``cv_scheme='kfold'`` only).
     :param upsample: SMOTE upsampling of the training fold (treats integer y values as classes).
     :param filter_fn: CpG-mask filter ``f(betas, y, **kwargs) -> bool Series``. Ignored for low-dim feature sources.
     :param filter_kwargs: Extra kwargs to forward to ``filter_fn``.
@@ -163,6 +220,8 @@ def run_cv(
         already present in the checkpoint.
     :param checkpoint_path: If set, each per-fold record is appended to this CSV as it's computed, so partial
         progress survives a crash.
+    :param cv_scheme: ``'kfold'`` (patient-stratified k-fold) or ``'loho'`` (leave-one-hospital-out, one fold per
+        hospital; records then carry the held-out hospital in a ``held_out`` column). See :func:`_cv_splits`.
     """
     filter_kwargs = dict(filter_kwargs or {})
     skip_combos = set(skip_combos or set())
@@ -173,17 +232,16 @@ def run_cv(
         filter_fn = None
         filter_name = 'none'
 
-    groups = _derive_groups(X.index)
-    cv = StratifiedGroupKFold(n_splits=n_splits, shuffle=True, random_state=RANDOM_STATE)
+    splits = _cv_splits(X, y, cv_scheme, n_splits)
 
     records: list[dict] = []
     oof_store: dict = {}
 
-    for fold, (train_idx, val_idx) in enumerate(cv.split(X, y, groups)):
+    for fold, (train_idx, val_idx, held_out) in enumerate(splits):
         logger.info(
-            'Fold %d/%d — task=%s, feature_source=%s, filter=%s, reducers=%s, training %d models...',
-            fold + 1, n_splits, task.name, feature_source.__class__.__name__,
-            filter_name, list(_reducers), len(models),
+            'Fold %d/%d%s — task=%s, feature_source=%s, filter=%s, reducers=%s, training %d models...',
+            fold + 1, len(splits), f' (held out: {held_out})' if held_out else '', task.name,
+            feature_source.__class__.__name__, filter_name, list(_reducers), len(models),
         )
 
         # Per-fold rewrite (CNV swap for markers/stacked; identity for CpGs).
@@ -250,6 +308,8 @@ def run_cv(
                     'fold':     fold,
                     'n_features': X_tr.shape[1],
                 }
+                if held_out is not None:
+                    record['held_out'] = held_out
                 for mname, mfn in task.metric_fns.items():
                     record[mname] = mfn(y_val, y_pred, y_prob)
                 records.append(record)

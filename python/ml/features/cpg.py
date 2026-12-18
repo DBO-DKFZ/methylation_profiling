@@ -26,8 +26,20 @@ class CpGFeatures:
     supports_cpg_pipeline = True
 
     def __init__(self, split: str = 'train'):
-        """:param split: Which beta value file to load (``'train'`` or ``'test'``)."""
+        """:param split: Which beta value file to load (``'train'`` or ``'test'``), or ``'all'`` for both joined — the
+            whole cohort, used by leave-one-hospital-out CV."""
         self.split = split
+
+    def _load_betas(self) -> pd.DataFrame:
+        """Imputed betas (CpGs × samples) for :attr:`split`; ``'all'`` joins the train and test files column-wise."""
+        if self.split != 'all':
+            logger.info('Loading betas_imputed_%s...', self.split)
+            return pd.read_csv(_cfg_path(f'betas_imputed_{self.split}'), index_col=0)
+        logger.info('Loading betas_imputed_train + betas_imputed_test...')
+        train = pd.read_csv(_cfg_path('betas_imputed_train'), index_col=0)
+        test = pd.read_csv(_cfg_path('betas_imputed_test'), index_col=0)
+        assert train.index.equals(test.index), 'train and test imputed betas must cover the same CpGs in the same order'
+        return pd.concat([train, test], axis=1)
 
     def load(self, task: Task) -> tuple[pd.DataFrame, pd.Series]:
         """Load betas and align them to ``task.target_col``.
@@ -35,9 +47,7 @@ class CpGFeatures:
         :param task: Task definition.
         :return: ``(X, y)`` with ``X`` of shape (n_samples, n_cpgs) and ``y`` aligned by index.
         """
-        logger.info('Loading betas_imputed_%s...', self.split)
-        betas = pd.read_csv(_cfg_path(f'betas_imputed_{self.split}'), index_col=0)  # CpGs × samples
-        X = betas.T
+        X = self._load_betas().T  # betas are CpGs × samples
 
         if task.target_col == 'therapeutic_group':
             meta = load_ajcc_metadata()

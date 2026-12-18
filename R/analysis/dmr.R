@@ -10,7 +10,9 @@
 #          paths.selected_cpgs_classification   (the classifier's CpG selection; `python -m python.ml.export_cpgs`)
 #          paths.cpg_position_mapping           (genome coordinate <-> EPIC probe ID bridge)
 #          meta (diagnosis)                     (cohort groups via attach_diagnosis)
-# Steps  : stack both splits over their shared CpGs -> DMRcate per diagnosis contrast -> significant DMRs
+#          meta (age, sex, clinic), paths.betas_v1 / betas_v2 headers  (model covariates via attach_covariates)
+# Steps  : stack both splits over their shared CpGs -> DMRcate per diagnosis contrast, adjusted for age, sex,
+#          recruitment centre and array version -> significant DMRs
 #          (HMFDR < DMR_FDR) -> high-effect subset (|Δβ| >= DELTA_CUTOFF) -> intersect with the selected CpGs
 # Outputs: results/dmr/  dmr_summary.csv, dmr_regions.csv, selected_cpgs_in_dmrs.csv, selected_cpgs_betas.csv
 #
@@ -59,6 +61,7 @@ cohort <- attach_diagnosis(data.table(slideId = colnames(betas_all)))
 betas_mat <- betas_all[, cohort$slideId, drop = FALSE]   # attach_diagnosis re-sorts on merge
 rm(betas_all); invisible(gc())
 stopifnot(identical(colnames(betas_mat), cohort$slideId))
+cohort <- attach_covariates(cohort)
 cat("Cohort:", nrow(cohort), "samples (",
     paste(sprintf("%s=%d", levels(cohort$diagnosis), table(cohort$diagnosis)), collapse = ", "), ")\n")
 
@@ -92,8 +95,12 @@ cat("Probe-annotated matrix:", nrow(betas_annot), "probes x", ncol(betas_annot),
 
 ## 3) DMRcate per contrast
 
-design <- model.matrix(~ 0 + cohort$diagnosis)
-colnames(design) <- levels(cohort$diagnosis)
+# Diagnosis cell means, adjusted for age, sex, recruitment centre and array version; the contrasts below only involve
+# the diagnosis columns. make.names keeps the covariate columns valid for makeContrasts.
+design <- model.matrix(~ 0 + diagnosis + age + sex + center + array, data = cohort)
+colnames(design) <- make.names(sub("^diagnosis", "", colnames(design)))
+stopifnot(qr(design)$rank == ncol(design))
+cat("Design:", paste(colnames(design), collapse = ", "), "\n")
 
 cont_matrix <- makeContrasts(
   IM_vs_NV  = IM  - NV,

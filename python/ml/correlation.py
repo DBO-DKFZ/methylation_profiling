@@ -173,7 +173,7 @@ def run_all(task: Task, results_dir: Path, plots_dir: Path) -> None:
     merged = merged[merged.index.isin(_split_slide_ids('train'))]
     logger.info('[%s] %d training-split samples after joining markers with group metadata', task.name, len(merged))
 
-    xlabel = 'Therapeutic group' if is_ordinal else 'Diagnosis'
+    xlabel = 'Stage-based group' if is_ordinal else 'Diagnosis'
     # Boxplot colors are keyed by display label, so map each therapeutic group code to its grouped AJCC label.
     colors = ({label: THERAPEUTIC_COLORS[code] for code, label in grouped_ajcc_labels().items()}
               if is_ordinal else DIAGNOSIS_COLORS)

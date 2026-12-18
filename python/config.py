@@ -74,10 +74,12 @@ PREDICTIONS_DIR: Path = CLASSIFIER_DIR / 'predictions'   # external-test test_pr
 IMPORTANCE_DIR: Path = CLASSIFIER_DIR / 'importance'     # permutation_*, chromhmm_selection_enrichment
 COMPLEMENTARITY_DIR: Path = CLASSIFIER_DIR / 'complementarity'  # complementarity__* (CpG↔markers base-learner diffs)
 COMPARISON_DIR: Path = CLASSIFIER_DIR / 'comparison'     # comparison__* (pairwise model significance tables)
+LOHO_DIR: Path = CLASSIFIER_DIR / 'loho'                 # loho_metrics__* (leave-one-hospital-out per-hospital metrics)
 
 CLASSIFIER_PLOTS: Path = PLOTS_DIR / 'classifier'        # eval plots stay at CLASSIFIER_PLOTS/<artifact_stem>
 IMPORTANCE_PLOTS: Path = CLASSIFIER_PLOTS / 'importance'  # permutation_*.pdf
 COMPARISON_PLOTS: Path = CLASSIFIER_PLOTS / 'comparison'  # comparison__*.pdf (Δmetric forest plots)
+LOHO_PLOTS: Path = CLASSIFIER_PLOTS / 'loho'              # loho__*.pdf (per-hospital metric forest plots)
 
 # Marker <-> target correlation analysis (ml/correlation.py); per-task subdirs correlation/<task>/.
 CORRELATION_DIR: Path = RESULTS_DIR / 'correlation'

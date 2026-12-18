@@ -1,46 +1,46 @@
 GO_ID,ONTOLOGY,TERM,N,DE,P.DE,FDR,SigGenesInSet
-GO:0043650,BP,dicarboxylic acid biosynthetic process,13,2,0.000542933684204411,1,"HAAO,MTHFD1L"
-GO:0002430,BP,complement receptor mediated signaling pathway,16,2,0.000809967339037563,1,"FPR2,FPR3"
-GO:0036150,BP,phosphatidylserine acyl-chain remodeling,9,2,0.00082965229937707,1,"OSBPL5,OSBPL10"
-GO:0071298,BP,cellular response to L-ascorbic acid,1,1,0.00149235591207324,1,LEP
-GO:1904651,BP,positive regulation of fat cell apoptotic process,1,1,0.00149235591207324,1,LEP
-GO:1990051,BP,activation of protein kinase C activity,1,1,0.00149235591207324,1,LEP
-GO:2000486,BP,negative regulation of glutamine transport,1,1,0.00149235591207324,1,LEP
-GO:2000485,BP,regulation of glutamine transport,2,1,0.00285425549895948,1,LEP
-GO:0034442,BP,regulation of lipoprotein oxidation,2,1,0.00301162654603713,1,LEP
-GO:0060587,BP,regulation of lipoprotein lipid oxidation,2,1,0.00301162654603713,1,LEP
-GO:1904606,BP,fat cell apoptotic process,2,1,0.00304608235361868,1,LEP
-GO:1904649,BP,regulation of fat cell apoptotic process,2,1,0.00304608235361868,1,LEP
-GO:0021675,BP,nerve development,58,3,0.00336618131680247,1,"SLC24A4,SULF1,NRP2"
-GO:0042983,BP,amyloid precursor protein biosynthetic process,24,2,0.00372002224932196,1,"AGO2,NECAB1"
-GO:0042984,BP,regulation of amyloid precursor protein biosynthetic process,24,2,0.00372002224932196,1,"AGO2,NECAB1"
-GO:0005795,CC,Golgi stack,129,4,0.00162904856045333,1,"SULF1,GALNT2,GALNT3,MBTPS1"
-GO:0098791,CC,Golgi apparatus subcompartment,373,6,0.00422277852303301,1,"OSBPL10,SULF1,GALNT2,GALNT3,RGS20,MBTPS1"
-GO:0070820,CC,tertiary granule,157,3,0.011942157676754,1,"FPR2,TARM1,PTPRN2"
-GO:0101003,CC,ficolin-1-rich granule membrane,58,2,0.0161636604710725,1,"FPR2,PTPRN2"
-GO:0005609,CC,laminin-221 trimer,3,1,0.0187683962351334,1,LAMA2
-GO:0120199,CC,cone photoreceptor outer segment,5,1,0.0197302387246082,1,SLC24A4
-GO:0070821,CC,tertiary granule membrane,68,2,0.0200862155718157,1,"FPR2,TARM1"
-GO:0035867,CC,alphav-beta3 integrin-IGF-1-IGF1R complex,4,1,0.0217708608474433,1,IGF1R
-GO:7770015,CC,intermembrane lipid transporter complex,3,1,0.0221150260711998,1,OSBPL10
-GO:0032593,CC,insulin-responsive compartment,8,1,0.0230424594355682,1,MYO5A
-GO:0160258,CC,endoplasmic reticulum-trans-Golgi network membrane contact site,5,1,0.0249017680981438,1,OSBPL10
-GO:0043261,CC,laminin-213 trimer,3,1,0.0259455732095178,1,LAMA2
-GO:0005607,CC,laminin-211 trimer,4,1,0.0293472881110536,1,LAMA2
-GO:0044232,CC,organelle membrane contact site,65,2,0.0293715006209603,1,"OSBPL5,OSBPL10"
-GO:0070578,CC,RISC-loading complex,8,1,0.0300838271389353,1,AGO2
-GO:0004982,MF,N-formyl peptide receptor activity,4,2,1.31457094606748e-05,0.27817635789734,"FPR2,FPR3"
-GO:0004875,MF,complement receptor activity,11,2,0.000218836871964726,1,"FPR2,FPR3"
-GO:0140343,MF,phosphatidylserine transfer activity,6,2,0.000870527035470567,1,"OSBPL5,OSBPL10"
-GO:0160270,MF,phosphatidylserine-phosphatidylinositol-4-phosphate exchange activity,6,2,0.000870527035470567,1,"OSBPL5,OSBPL10"
-GO:7770011,MF,lipid exchange activity,7,2,0.000944764488516458,1,"OSBPL5,OSBPL10"
-GO:0000334,MF,"3-hydroxyanthranilate 3,4-dioxygenase activity",1,1,0.00119847269658241,1,HAAO
-GO:0001786,MF,phosphatidylserine binding,58,3,0.0018165455599619,1,"OSBPL5,OSBPL10,CAVIN2"
-GO:0072341,MF,modified amino acid binding,85,3,0.00380590881179179,1,"OSBPL5,OSBPL10,CAVIN2"
-GO:0102772,MF,sphingolipid C4-monooxygenase activity,1,1,0.00524011065343201,1,DEGS2
-GO:0051427,MF,hormone receptor binding,32,2,0.00542388182894606,1,"LEP,SOCS2"
-GO:0005124,MF,scavenger receptor binding,4,1,0.00593069195736598,1,FPR2
-GO:0008526,MF,phosphatidylinositol transfer activity,18,2,0.00607806327290135,1,"OSBPL5,OSBPL10"
-GO:0042284,MF,sphingolipid delta-4 desaturase activity,2,1,0.0064660370979414,1,DEGS2
-GO:0004653,MF,polypeptide N-acetylgalactosaminyltransferase activity,19,2,0.00682911044939024,1,"GALNT2,GALNT3"
-GO:0005001,MF,transmembrane receptor protein tyrosine phosphatase activity,17,2,0.00863038150020925,1,"PTPRG,PTPRN2"
+GO:0002430,BP,complement receptor mediated signaling pathway,16,2,0.000205051910745768,1,"FPR2,FPR3"
+GO:0097187,BP,dentinogenesis,5,1,0.00247294748374505,1,FPR2
+GO:2000562,BP,"negative regulation of CD4-positive, alpha-beta T cell proliferation",6,1,0.00291857449759555,1,TARM1
+GO:1904646,BP,cellular response to amyloid-beta,44,2,0.00623694085150871,1,"FPR2,IGF1R"
+GO:0001678,BP,intracellular glucose homeostasis,149,3,0.00654327388756275,1,"IGF1R,LRRC8A,PTPRN2"
+GO:0007624,BP,ultradian rhythm,1,1,0.00694503514464721,1,ENOX1
+GO:0090625,BP,siRNA-mediated gene silencing by mRNA destabilization,1,1,0.00715535629790105,1,AGO2
+GO:0140766,BP,siRNA-mediated post-transcriptional gene silencing,1,1,0.00715535629790105,1,AGO2
+GO:1904645,BP,response to amyloid-beta,55,2,0.00842804466376431,1,"FPR2,IGF1R"
+GO:0000288,BP,"nuclear-transcribed mRNA catabolic process, deadenylation-dependent decay",67,2,0.00866402826958952,1,"AGO2,DCP1A"
+GO:0050918,BP,positive chemotaxis,62,2,0.00918617047658929,1,"FPR2,MET"
+GO:0046642,BP,negative regulation of alpha-beta T cell proliferation,8,1,0.00988173304717302,1,TARM1
+GO:0010747,BP,positive regulation of long-chain fatty acid import across plasma membrane,2,1,0.0101339671876099,1,ACSL1
+GO:0031087,BP,deadenylation-independent decapping of nuclear-transcribed mRNA,6,1,0.0105760802722015,1,DCP1A
+GO:0140214,BP,positive regulation of long-chain fatty acid import into cell,3,1,0.0106497892767279,1,ACSL1
+GO:0070820,CC,tertiary granule,157,3,0.00205978181479055,1,"FPR2,TARM1,PTPRN2"
+GO:0101003,CC,ficolin-1-rich granule membrane,58,2,0.00526295215129158,1,"FPR2,PTPRN2"
+GO:0070821,CC,tertiary granule membrane,68,2,0.00636640603696104,1,"FPR2,TARM1"
+GO:0033596,CC,TSC1-TSC2 complex,3,1,0.0080430682150285,1,TBC1D7
+GO:0036464,CC,cytoplasmic ribonucleoprotein granule,237,3,0.0113712453932415,1,"AGO2,RBFOX1,DCP1A"
+GO:0035579,CC,specific granule membrane,87,2,0.0126853890186782,1,"FPR2,TARM1"
+GO:0035867,CC,alphav-beta3 integrin-IGF-1-IGF1R complex,4,1,0.0130230352003447,1,IGF1R
+GO:0097165,CC,nuclear stress granule,8,1,0.0168476964428802,1,RBFOX1
+GO:0070578,CC,RISC-loading complex,8,1,0.016908767605928,1,AGO2
+GO:0005899,CC,insulin receptor complex,4,1,0.0188115028121243,1,IGF1R
+GO:0071014,CC,post-mRNA release spliceosomal complex,11,1,0.019892526621562,1,CCDC12
+GO:0030667,CC,secretory granule membrane,312,3,0.020016687023983,1,"FPR2,TARM1,PTPRN2"
+GO:0000932,CC,P-body,98,2,0.0202551445645698,1,"AGO2,DCP1A"
+GO:0005802,CC,trans-Golgi network,273,3,0.0297080581557859,1,"RBFOX1,CALN1,RGS20"
+GO:0120212,CC,sperm head-tail coupling apparatus,20,1,0.0340764173785483,1,CCDC42
+GO:0004982,MF,N-formyl peptide receptor activity,4,2,9.99054141706925e-07,0.0211409846926602,"FPR2,FPR3"
+GO:0004875,MF,complement receptor activity,11,2,3.7709766419496e-05,0.398988183601478,"FPR2,FPR3"
+GO:0005124,MF,scavenger receptor binding,4,1,0.00192971706092217,1,FPR2
+GO:0062078,MF,TSC1-TSC2 complex binding,2,1,0.00309443189757371,1,TBC1D7
+GO:0005008,MF,hepatocyte growth factor receptor activity,1,1,0.00460120102278484,1,MET
+GO:0008047,MF,enzyme activator activity,620,6,0.00534970963315361,1,"ACSL1,PCOLCE2,TBC1D7,DCP1A,RGS20,RABGAP1L"
+GO:0019894,MF,kinesin binding,42,2,0.00591390752293847,1,"MAPK8IP3,DCP1A"
+GO:0140933,MF,5'-(N(7)-methylguanosine 5'-triphospho)-[mRNA] hydrolase activity,6,1,0.00655374049201278,1,DCP1A
+GO:0050197,MF,phytanate-CoA ligase activity,2,1,0.00705995759314571,1,ACSL1
+GO:0070251,MF,pristanate-CoA ligase activity,2,1,0.00705995759314571,1,ACSL1
+GO:0070551,MF,"endoribonuclease activity, cleaving siRNA-paired mRNA",1,1,0.00715535629790105,1,AGO2
+GO:0004888,MF,transmembrane signaling receptor activity,1143,6,0.00725941493707738,1,"FPR2,FPR3,IGF1R,MET,TARM1,PTPRN2"
+GO:0090624,MF,"endoribonuclease activity, cleaving miRNA-paired mRNA",2,1,0.00819304985507883,1,AGO2
+GO:0140360,MF,cyclic-GMP-AMP transmembrane transporter activity,3,1,0.00840690055878958,1,LRRC8A
+GO:0090433,MF,palmitoyl-CoA ligase activity,3,1,0.00978381048721809,1,ACSL1

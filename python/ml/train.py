@@ -16,6 +16,7 @@ from sklearn.base import BaseEstimator
 
 from ..config import MODELS_DIR, RANDOM_STATE
 from ._registries import FILTERS, REDUCERS, resolve_pipeline
+from .cv import _supervised_filter_kwargs
 from .features import build as build_feature_source
 from .tasks import TASKS
 
@@ -141,6 +142,8 @@ def main():
         X, y,
         model=model,
         filter_fn=filter_fn,
+        # Same task forwarding as run_cv, so the final model's CpG selection matches the CV-validated pipeline.
+        filter_kwargs=_supervised_filter_kwargs(filter_name, task),
         reducer=reducer if reducer[0] is not None else None,
         upsample=not args.no_upsample,
         out_path=None,  # persisted below, after the artifact dict is enriched

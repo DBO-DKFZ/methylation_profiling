@@ -20,6 +20,8 @@ downloads/
 eggs/
 .eggs/
 lib/
+# keep the project R library
+!R/lib/
 lib64/
 parts/
 sdist/
